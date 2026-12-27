@@ -62,6 +62,9 @@ namespace styles {
         size_t index = 0;
     };
 
+    // Parse the bundled style database before opening the popup. Call from a worker thread.
+    bool preload();
+
     size_t typeCount();
     inline size_t groupCount() { return typeCount(); }
     size_t levelCount();

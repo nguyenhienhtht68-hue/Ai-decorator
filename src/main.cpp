@@ -1,9 +1,16 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <Geode/utils/async.hpp>
+#include <Geode/ui/Notification.hpp>
+#include <utility>
 
 #include "DecoratorPopup.hpp"
 
 using namespace geode::prelude;
+
+namespace {
+    bool g_aiDecoratorPreparing = false;
+}
 
 class $modify(AIDecoratorEditorUI, EditorUI) {
     bool init(LevelEditorLayer* editorLayer) {
@@ -47,6 +54,8 @@ class $modify(AIDecoratorEditorUI, EditorUI) {
     }
 
     void onAIDecorate(CCObject*) {
+        if (g_aiDecoratorPreparing) return;
+
         auto selection = decorator::collectSelection(this);
         if (selection.empty()) {
             FLAlertLayer::create(
@@ -56,8 +65,49 @@ class $modify(AIDecoratorEditorUI, EditorUI) {
             )->show();
             return;
         }
-        if (auto popup = DecoratorPopup::create(std::move(selection), this->getSelectedObjects())) {
-            popup->show();
+
+        // The embedded style database is large. Parsing it in DecoratorPopup::init()
+        // used to freeze the editor before the popup could be shown. Prepare it off-thread.
+        auto selectedNodesRaw = this->getSelectedObjects();
+        if (!selectedNodesRaw) {
+            FLAlertLayer::create("AI Decorator", "Could not read the current selection.", "OK")->show();
+            return;
         }
+
+        g_aiDecoratorPreparing = true;
+        auto editor = Ref<EditorUI>(this);
+        auto selectedNodes = Ref<CCArray>(selectedNodesRaw);
+        auto loading = Ref<Notification>(Notification::create(
+            "Preparing AI data...", NotificationIcon::Loading, 0.f
+        ));
+        loading->show();
+
+        geode::async::spawn(
+            []() -> arc::Future<bool> {
+                auto work = geode::async::runtime().spawnBlocking([] {
+                    return styles::preload();
+                });
+                co_return co_await work;
+            },
+            [editor = std::move(editor), selectedNodes = std::move(selectedNodes),
+             selection = std::move(selection), loading = std::move(loading)](bool ok) mutable {
+                g_aiDecoratorPreparing = false;
+                loading->hide();
+
+                // Do not open a popup in an editor that the player has already left.
+                if (!editor || EditorUI::get() != editor.data()) return;
+
+                if (!ok) {
+                    FLAlertLayer::create("AI Decorator", "The bundled style database could not be loaded.", "OK")->show();
+                    return;
+                }
+
+                if (auto popup = DecoratorPopup::create(std::move(selection), selectedNodes.data())) {
+                    popup->show();
+                } else {
+                    FLAlertLayer::create("AI Decorator", "The decorator window could not be created.", "OK")->show();
+                }
+            }
+        );
     }
 };

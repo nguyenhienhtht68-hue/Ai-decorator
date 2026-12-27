@@ -810,6 +810,11 @@ void styles::saveOptions() {
     m->setSavedValue<bool>("opt-ai", o.useAI); m->setSavedValue<double>("opt-ai-conf-v2", o.aiConfidence);
 }
 
+bool styles::preload() {
+    auto const& loaded = data();
+    return loaded.ok;
+}
+
 size_t styles::typeCount() { return data().types.size(); }
 size_t styles::levelCount() { return data().levels.size(); }
 
