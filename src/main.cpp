@@ -2,6 +2,7 @@
 #include <Geode/modify/EditorUI.hpp>
 
 #include "DecoratorPopup.hpp"
+#include "AIStudioPopup.hpp"
 
 using namespace geode::prelude;
 
@@ -48,16 +49,11 @@ class $modify(AIDecoratorEditorUI, EditorUI) {
 
     void onAIDecorate(CCObject*) {
         auto selection = decorator::collectSelection(this);
-        if (selection.empty()) {
-            FLAlertLayer::create(
-                "AI Decorator",
-                "Select the structure you want decorated first, then press the <cy>AI</c> button.",
-                "OK"
-            )->show();
-            return;
-        }
-        if (auto popup = DecoratorPopup::create(std::move(selection), this->getSelectedObjects())) {
+        auto nodes = this->getSelectedObjects();
+        if (auto popup = AIStudioPopup::create(std::move(selection), nodes)) {
             popup->show();
+        } else {
+            FLAlertLayer::create("AI Decorator", "The Offline AI Studio window could not be created.", "OK")->show();
         }
     }
 };

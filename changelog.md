@@ -1,3 +1,9 @@
+## v1.4.0
+- Added a compact offline AI Studio with separate Deco AI and Create Map modes.
+- Deco AI uses the bundled Neural, Exemplar and Style databases; no online service or API key is used.
+- Added an 11-tier procedural level-section draft generator with review-before-apply and one-step Undo.
+- Preserved the original Classic Style, Triggers and Options popup.
+
 # v1.3.0
 - 1,950 more levels (rated/Epic levels): about 2,270 level styles, real decoration copies for all of them, deco types re-sorted.
 
